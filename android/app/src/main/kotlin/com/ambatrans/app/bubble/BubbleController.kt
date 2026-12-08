@@ -11,6 +11,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.Toast
 import com.ambatrans.app.data.SettingsStore
 import kotlin.math.abs
 
@@ -21,11 +22,14 @@ interface BubbleActions {
 
     /** Drop on the dismiss target: remove the bubble (stops the service). */
     fun onRemove()
+
+    /** The engine or a language was changed from the menu; on-device models may need a download. */
+    fun onChoiceChanged()
 }
 
 /**
- * Floating bubble (F-02): drag, snap to an edge, tap to translate, long press for the mode menu,
- * drop on the "X" to remove.
+ * Floating bubble (F-02): drag, snap to an edge, tap to translate, long press for the menu (mode,
+ * engine, languages), drop on the "X" to remove.
  * Must be used from the main thread.
  */
 class BubbleController(
@@ -41,6 +45,7 @@ class BubbleController(
     private var view: BubbleView? = null
     private var dismissTarget: DismissTargetView? = null
     private val modeMenu = ModeMenu(context, windowManager)
+    private val pages = MenuPages(context, store)
     private var params: WindowManager.LayoutParams? = null
     private var snapAnimator: ValueAnimator? = null
     private var overlayActive = false
@@ -113,16 +118,36 @@ class BubbleController(
         dismissTarget?.disappear()
     }
 
-    private fun showModeMenu() {
+    /** The main page, or the list of [picker]. */
+    private fun showModeMenu(picker: Picker? = null) {
         val bubble = view ?: return
         val layout = params ?: return
-        bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (picker == null) bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val size = bubble.windowSize
         val area = Bounds(layout.x, layout.y, layout.x + size, layout.y + size)
-        modeMenu.show(store.translateMode, area, store.bubbleEdge, usableBounds()) { mode ->
-            store.set(SettingsStore.KEY_TRANSLATE_MODE, mode)
-            view?.regionMode = mode == SettingsStore.MODE_REGION
+        // Posted: the menu window is replaced while its own click is still being handled.
+        val reopen = { page: Picker? -> handler.post { showModeMenu(page) } }
+        modeMenu.show(area, store.bubbleEdge, usableBounds()) { themed ->
+            if (picker == null) {
+                pages.main(themed, onMode = ::pickMode, onOpen = { reopen(it) })
+            } else {
+                pages.picker(themed, picker, onBack = { reopen(null) }) { pickChoice(picker, it) }
+            }
         }
+    }
+
+    private fun pickMode(mode: String) {
+        modeMenu.dismiss()
+        store.set(SettingsStore.KEY_TRANSLATE_MODE, mode)
+        view?.regionMode = mode == SettingsStore.MODE_REGION
+    }
+
+    private fun pickChoice(picker: Picker, value: String) {
+        modeMenu.dismiss()
+        val message = pages.applyChoice(picker, value) ?: return
+        view?.playSwap()
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        actions.onChoiceChanged()
     }
 
     private fun setDismissHot(bubble: BubbleView, hot: Boolean) {

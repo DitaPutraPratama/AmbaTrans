@@ -186,4 +186,16 @@ class SettingsStoreTest {
         assertEquals("ja", data["source_lang"])
         assertFalse(data.containsKey("target_lang"))
     }
+
+    @Test
+    fun `setLanguages swaps the pair in one write and rejects equal or auto target`() {
+        val data = mutableMapOf<String, Any>()
+        val store = store(data)
+        store.setLanguages("id", "en")
+        assertEquals("id", store.sourceLang)
+        assertEquals("en", store.targetLang)
+        assertThrows(InvalidSettingException::class.java) { store.setLanguages("en", "en") }
+        assertThrows(InvalidSettingException::class.java) { store.setLanguages("en", "auto") }
+        assertEquals("id", data["source_lang"])
+    }
 }

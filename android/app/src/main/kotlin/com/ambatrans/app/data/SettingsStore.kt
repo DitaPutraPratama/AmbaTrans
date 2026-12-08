@@ -104,6 +104,14 @@ class SettingsStore(private val prefs: SharedPreferences) {
         editor.apply()
     }
 
+    /** Stores both languages at once, so a swap does not trip the "must differ" check halfway. */
+    fun setLanguages(source: String, target: String) {
+        val src = source.asLanguage(KEY_SOURCE_LANG, allowAuto = true)
+        val dst = target.asLanguage(KEY_TARGET_LANG, allowAuto = false)
+        if (src == dst) throw InvalidSettingException("source_lang must differ from target_lang")
+        prefs.edit().putString(KEY_SOURCE_LANG, src).putString(KEY_TARGET_LANG, dst).apply()
+    }
+
     /** Brings stored data up to [CURRENT_SCHEMA_VERSION]. Never edit old steps; append new ones. */
     fun migrate() {
         val stored = prefs.getInt(KEY_SCHEMA_VERSION, 0)
@@ -178,7 +186,9 @@ class SettingsStore(private val prefs: SharedPreferences) {
         const val ENGINE_MLKIT = "mlkit"
         const val ENGINE_DEEPL = "deepl"
         private val ONLINE_ENGINES = listOf(ENGINE_DEEPL) + AiProvider.entries.map { it.id }
-        private val ENGINES = ONLINE_ENGINES.toSet() + ENGINE_MLKIT
+
+        /** Every engine, in the order the Settings sheet lists them. */
+        val ENGINES = listOf(ENGINE_MLKIT) + ONLINE_ENGINES
         private const val MAX_TOKEN_LENGTH = 200
 
         private fun apiKeyKey(engine: String) = "${engine}_api_key"
