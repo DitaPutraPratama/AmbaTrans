@@ -27,6 +27,7 @@ import com.ambatrans.app.pipeline.TranslateScreenUseCase
 import com.ambatrans.app.pipeline.TranslateUi
 import com.ambatrans.app.pipeline.TranslatedBlock
 import com.ambatrans.app.translate.CloudTranslators
+import com.ambatrans.app.translate.ModelDownloadException
 import com.ambatrans.app.translate.ModelManager
 import com.ambatrans.app.translate.TranslationEngine
 import com.ambatrans.app.translate.translateAll
@@ -44,6 +45,7 @@ class OverlayService :
     TranslateUi {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
+    private var downloadJob: Job? = null
     private var bubble: BubbleController? = null
     private var pendingTranslate = false
     private var pendingRegion: ScreenRect? = null
@@ -156,6 +158,26 @@ class OverlayService :
 
     override fun onRemove() {
         stopSelf()
+    }
+
+    /** After a switch from the bubble menu, fetches missing ML Kit models; the bubble spins meanwhile. */
+    override fun onChoiceChanged() {
+        downloadJob?.cancel()
+        if (store.translateEngine != SettingsStore.ENGINE_MLKIT) return
+        val (source, target) = store.sourceLang to store.targetLang
+        downloadJob = scope.launch {
+            if (models.getStatus(source, target).ready) return@launch
+            bubble?.setLoading(true)
+            try {
+                models.download(source, target)
+                toast(R.string.toast_model_ready)
+            } catch (e: ModelDownloadException) {
+                toast(R.string.toast_model_download_failed)
+            } finally {
+                // A translation started meanwhile owns the spinner.
+                if (job?.isActive != true) bubble?.setLoading(false)
+            }
+        }
     }
 
     /** Any touch outside the bubble ends the translation; a running job is left alone. */

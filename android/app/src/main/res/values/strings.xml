@@ -5,9 +5,22 @@
     <string name="notification_title">AmbaTrans aktif</string>
     <string name="notification_text">Ketuk bubble untuk menerjemahkan layar</string>
     <string name="notification_action_stop">Berhenti</string>
-    <string name="bubble_description">AmbaTrans, ketuk untuk menerjemahkan, tekan lama untuk memilih mode</string>
+    <string name="bubble_description">AmbaTrans, ketuk untuk menerjemahkan, tekan lama untuk memilih mode, mesin, dan bahasa</string>
     <string name="mode_full">Seluruh layar</string>
     <string name="mode_region">Sebagian layar</string>
+    <string name="menu_engine">Mesin terjemahan</string>
+    <string name="menu_source">Bahasa asal</string>
+    <string name="menu_target">Bahasa tujuan</string>
+    <string name="menu_back">Kembali</string>
+    <string name="lang_auto">Deteksi otomatis</string>
+    <string name="engine_mlkit" translatable="false">ML Kit</string>
+    <string name="engine_deepl" translatable="false">DeepL</string>
+    <string name="engine_groq" translatable="false">Groq</string>
+    <string name="engine_gemini" translatable="false">Google Gemini</string>
+    <string name="engine_cerebras" translatable="false">Cerebras</string>
+    <string name="engine_mistral" translatable="false">Mistral</string>
+    <string name="engine_openai" translatable="false">OpenAI</string>
+    <string name="engine_deepseek" translatable="false">DeepSeek</string>
     <string name="region_hint">Seret untuk memilih area</string>
     <string name="region_translate">Terjemahkan</string>
     <string name="region_cancel">Batal</string>
@@ -23,4 +36,9 @@
     <string name="toast_model_not_found">Model tidak ditemukan, periksa nama model di Pengaturan</string>
     <string name="toast_quota_exceeded">Kuota API habis. Ganti mesin terjemahan di Pengaturan atau coba lagi nanti</string>
     <string name="toast_network">Tidak dapat terhubung, periksa internet</string>
+    <string name="toast_engine_changed">Sekarang memakai %1$s</string>
+    <string name="toast_languages_changed">%1$s → %2$s</string>
+    <string name="toast_model_ready">Model bahasa siap</string>
+    <string name="toast_model_download_failed">Gagal mengunduh model bahasa, periksa internet</string>
+    <string name="toast_same_language">Bahasa asal dan tujuan tidak boleh sama</string>
 </resources>

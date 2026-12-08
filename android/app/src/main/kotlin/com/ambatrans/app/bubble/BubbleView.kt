@@ -7,7 +7,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
 import androidx.core.content.ContextCompat
 import com.ambatrans.app.R
 
@@ -68,7 +70,19 @@ class BubbleView(context: Context) : View(context) {
 
     /** Full opacity while touched or loading, [IDLE_ALPHA] resting, [FADED_ALPHA] after a quiet spell. */
     fun fadeTo(target: Float) {
-        animate().alpha(target).setDuration(FADE_MS).start()
+        // Reset the interpolator: the animator is shared with [playSwap].
+        animate().alpha(target).setDuration(FADE_MS).setInterpolator(null).start()
+    }
+
+    /** Spin and pop after the engine or a language changes, so the switch is visible on the bubble. */
+    fun playSwap() {
+        animate().scaleX(SWAP_SCALE).scaleY(SWAP_SCALE).rotationBy(HALF_TURN).setDuration(SWAP_MS)
+            .setInterpolator(AccelerateInterpolator())
+            .withEndAction {
+                animate().scaleX(1f).scaleY(1f).rotationBy(HALF_TURN).setDuration(SWAP_MS)
+                    .setInterpolator(OvershootInterpolator()).start()
+            }
+            .start()
     }
 
     init {
@@ -146,5 +160,8 @@ class BubbleView(context: Context) : View(context) {
         private const val SWEEP_DEGREES = 270f
         private const val FULL_TURN = 360f
         private const val SPIN_MS = 900L
+        private const val SWAP_SCALE = 0.75f
+        private const val HALF_TURN = 180f
+        private const val SWAP_MS = 180L
     }
 }

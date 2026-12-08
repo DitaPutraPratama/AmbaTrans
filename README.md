@@ -24,7 +24,7 @@ Untuk komik, game, dan aplikasi yang tidak punya pilihan bahasa Indonesia. Offli
 - Teks komik yang ditulis HURUF KAPITAL SEMUA dirapikan dulu sebelum diterjemahkan ML Kit, jadi hasilnya lebih masuk akal
 - Bubble melayang di atas aplikasi apa pun: ketuk sekali, terjemahan muncul tepat di atas teks asli
 - Mode **Sebagian layar**: tarik kotak di area yang mau diterjemahkan, geser atau ubah ukurannya lewat sudut kotak, lalu tekan Terjemahkan. Teks di dalam kotak diterjemahkan sebagai satu kalimat, pas untuk gelembung komik
-- Tekan lama bubble untuk memilih mode Seluruh layar atau Sebagian layar. Pilihan tetap tersimpan walaupun AmbaTrans dimatikan
+- Tekan lama bubble untuk memilih mode Seluruh layar atau Sebagian layar, mengganti mesin terjemahan, atau mengganti bahasa asal dan tujuan tanpa membuka aplikasi. Pilihan tetap tersimpan walaupun AmbaTrans dimatikan
 - Satu gelembung teks yang terbaca per baris digabung jadi satu kalimat, termasuk kata yang terputus tanda sambung seperti "ber-main"
 - Atur warna teks, warna latar, dan opasitas latar terjemahan, lengkap dengan pratinjau
 - Seret bubble ke tanda X di bawah layar untuk mematikan AmbaTrans
@@ -70,7 +70,7 @@ adb install -r AmbaTrans-<versi>-arm64-v8a.apk
 | Gerakan pada bubble | Hasilnya |
 |---|---|
 | Ketuk | Terjemahkan (seluruh layar, atau buka kotak pilihan di mode Sebagian) |
-| Tekan lama | Pilih mode: Seluruh layar / Sebagian layar |
+| Tekan lama | Pilih mode (Seluruh layar / Sebagian layar), mesin terjemahan, bahasa asal, dan bahasa tujuan |
 | Seret | Pindahkan bubble; bubble menempel ke pinggir kiri atau kanan |
 | Seret ke tanda X di bawah | Matikan AmbaTrans |
 
