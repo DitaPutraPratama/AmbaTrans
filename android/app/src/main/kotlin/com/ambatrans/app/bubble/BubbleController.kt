@@ -11,7 +11,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.widget.Toast
 import com.ambatrans.app.data.SettingsStore
 import kotlin.math.abs
 
@@ -45,6 +44,7 @@ class BubbleController(
     private var view: BubbleView? = null
     private var dismissTarget: DismissTargetView? = null
     private val modeMenu = ModeMenu(context, windowManager)
+    private val notice = BubbleNotice(context, windowManager, handler)
     private val pages = MenuPages(context, store)
     private var params: WindowManager.LayoutParams? = null
     private var snapAnimator: ValueAnimator? = null
@@ -86,6 +86,7 @@ class BubbleController(
         handler.removeCallbacks(longPressRunnable)
         snapAnimator?.cancel()
         modeMenu.dismiss()
+        clearNotice()
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
         params = null
@@ -122,9 +123,9 @@ class BubbleController(
     private fun showModeMenu(picker: Picker? = null) {
         val bubble = view ?: return
         val layout = params ?: return
+        clearNotice()
         if (picker == null) bubble.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        val size = bubble.windowSize
-        val area = Bounds(layout.x, layout.y, layout.x + size, layout.y + size)
+        val area = bubbleBounds(bubble, layout)
         // Posted: the menu window is replaced while its own click is still being handled.
         val reopen = { page: Picker? -> handler.post { showModeMenu(page) } }
         modeMenu.show(area, store.bubbleEdge, usableBounds()) { themed ->
@@ -144,10 +145,39 @@ class BubbleController(
 
     private fun pickChoice(picker: Picker, value: String) {
         modeMenu.dismiss()
-        val message = pages.applyChoice(picker, value) ?: return
-        view?.playSwap()
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        actions.onChoiceChanged()
+        val choice = pages.applyChoice(picker, value) ?: return
+        if (!choice.error) {
+            view?.playSwap()
+            actions.onChoiceChanged()
+        }
+        showNotice(choice.message, error = choice.error)
+    }
+
+    /** Shows a message callout next to the bubble; returns false when the bubble is not on screen. */
+    fun showNotice(message: String, error: Boolean = false, long: Boolean = false): Boolean {
+        val bubble = view ?: return false
+        val layout = params ?: return false
+        if (error) setOverlayActive(false)
+        bubble.hasError = error
+        handler.removeCallbacks(fadeRunnable)
+        bubble.fadeTo(BubbleView.ACTIVE_ALPHA)
+        val duration = if (long) LONG_NOTICE_MS else SHORT_NOTICE_MS
+        notice.show(bubbleBounds(bubble, layout), store.bubbleEdge, usableBounds(), message, error, duration) {
+            view?.hasError = false
+            if (!loading) scheduleFade()
+        }
+        bubble.announceForAccessibility(message)
+        return true
+    }
+
+    private fun clearNotice() {
+        notice.dismiss()
+        view?.hasError = false
+    }
+
+    private fun bubbleBounds(bubble: BubbleView, layout: WindowManager.LayoutParams): Bounds {
+        val size = bubble.windowSize
+        return Bounds(layout.x, layout.y, layout.x + size, layout.y + size)
     }
 
     private fun setDismissHot(bubble: BubbleView, hot: Boolean) {
@@ -165,9 +195,10 @@ class BubbleController(
         this.loading = loading
         view?.loading = loading
         if (loading) {
+            if (view?.hasError == true) clearNotice()
             handler.removeCallbacks(fadeRunnable)
             view?.fadeTo(BubbleView.ACTIVE_ALPHA)
-        } else {
+        } else if (!notice.isShown) {
             scheduleFade()
         }
     }
@@ -182,6 +213,7 @@ class BubbleController(
     fun setOverlayActive(active: Boolean) {
         overlayActive = active
         view?.overlayActive = active
+        if (active) clearNotice()
     }
 
     private fun onBubbleTouch(bubble: BubbleView, layout: WindowManager.LayoutParams, event: MotionEvent): Boolean {
@@ -194,6 +226,7 @@ class BubbleController(
                 moved = false
                 longPressed = false
                 snapAnimator?.cancel()
+                clearNotice()
                 handler.removeCallbacks(fadeRunnable)
                 bubble.fadeTo(BubbleView.ACTIVE_ALPHA)
                 handler.postDelayed(longPressRunnable, LONG_PRESS_MS)
@@ -222,13 +255,13 @@ class BubbleController(
                     moved -> snapToEdge(bubble, layout)
                     !longPressed -> actions.onTap()
                 }
-                if (!loading) scheduleFade()
+                if (!loading && !notice.isShown) scheduleFade()
             }
             MotionEvent.ACTION_CANCEL -> {
                 handler.removeCallbacks(longPressRunnable)
                 hideDismissTarget()
                 if (moved) snapToEdge(bubble, layout)
-                if (!loading) scheduleFade()
+                if (!loading && !notice.isShown) scheduleFade()
             }
         }
         return true
@@ -322,6 +355,8 @@ class BubbleController(
         const val TOUCH_SLOP_DP = 8f
         const val SNAP_MS = 150L
         const val IDLE_FADE_MS = 2_000L
+        const val SHORT_NOTICE_MS = 2_500L
+        const val LONG_NOTICE_MS = 4_500L
         const val LONG_PRESS_MS = 450L
         const val DISMISS_GAP_DP = 72f
         const val DISMISS_RADIUS_DP = 64f

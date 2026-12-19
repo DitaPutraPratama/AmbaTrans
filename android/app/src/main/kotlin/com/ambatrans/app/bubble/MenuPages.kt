@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Toast
 import com.ambatrans.app.R
 import com.ambatrans.app.data.SettingsStore
 import com.ambatrans.app.ocr.LanguageCatalog
@@ -98,24 +97,29 @@ class MenuPages(private val context: Context, private val store: SettingsStore) 
     }
 
     /**
-     * Stores [value] picked in [picker] and returns the confirmation to show, or null when nothing
-     * changed. An impossible language swap (target "auto") is refused with a toast.
+     * Stores [value] picked in [picker] and returns the notice to display, or null when nothing
+     * changed. An impossible language swap (target "auto") returns an error notice.
      */
-    fun applyChoice(picker: Picker, value: String): String? {
+    fun applyChoice(picker: Picker, value: String): ChoiceNotice? {
         if (picker == Picker.ENGINE) {
             if (value == store.translateEngine) return null
             store.set(SettingsStore.KEY_TRANSLATE_ENGINE, value)
-            return context.getString(R.string.toast_engine_changed, engineName(value))
+            return ChoiceNotice(context.getString(R.string.toast_engine_changed, engineName(value)))
         }
         val (source, target) = store.sourceLang to store.targetLang
         val pair = QuickChoices.pickLanguage(source, target, picker, value)
         if (pair == null) {
             val current = if (picker == Picker.SOURCE) source else target
-            if (value != current) Toast.makeText(context, R.string.toast_same_language, Toast.LENGTH_SHORT).show()
-            return null
+            if (value == current) return null
+            return ChoiceNotice(context.getString(R.string.toast_same_language), error = true)
         }
         store.setLanguages(pair.first, pair.second)
-        return context.getString(R.string.toast_languages_changed, languageName(pair.first), languageName(pair.second))
+        val message = context.getString(
+            R.string.toast_languages_changed,
+            languageName(pair.first),
+            languageName(pair.second),
+        )
+        return ChoiceNotice(message)
     }
 
     fun engineName(engine: String): String = context.getString(
@@ -152,3 +156,5 @@ class MenuPages(private val context: Context, private val store: SettingsStore) 
         val INDONESIAN: Locale = Locale.forLanguageTag("id")
     }
 }
+
+data class ChoiceNotice(val message: String, val error: Boolean = false)

@@ -43,4 +43,32 @@ object BubbleGeometry {
         val dy = (ay - by).toLong()
         return dx * dx + dy * dy <= radius.toLong() * radius
     }
+
+    /** Maximum width for a callout beside [bubble], staying [margin] px inside the opposite usable edge. */
+    fun calloutMaxWidth(bubble: Bounds, edge: String, usable: Bounds, gap: Int, margin: Int, capWidth: Int): Int {
+        val room = if (edge == EDGE_RIGHT) {
+            bubble.left - gap - (usable.left + margin)
+        } else {
+            (usable.right - margin) - (bubble.right + gap)
+        }
+        return room.coerceAtLeast(1).coerceAtMost(capWidth)
+    }
+
+    /** Top-left position of a [width]x[height] callout beside [bubble], clamped inside [usable]. */
+    fun calloutPosition(
+        bubble: Bounds,
+        edge: String,
+        usable: Bounds,
+        width: Int,
+        height: Int,
+        gap: Int,
+    ): Pair<Int, Int> {
+        val rawX = if (edge == EDGE_RIGHT) bubble.left - width - gap else bubble.right + gap
+        val x = rawX.coerceIn(usable.left, (usable.right - width).coerceAtLeast(usable.left))
+        val y = (bubble.top + bubble.height / 2 - height / 2).coerceIn(
+            usable.top,
+            (usable.bottom - height).coerceAtLeast(usable.top),
+        )
+        return x to y
+    }
 }
