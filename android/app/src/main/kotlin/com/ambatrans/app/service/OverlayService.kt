@@ -93,7 +93,7 @@ class OverlayService :
             ACTION_PROJECTION_GRANTED -> onProjectionGranted(intent)
             ACTION_PROJECTION_DENIED -> {
                 pendingTranslate = false
-                toast(R.string.toast_capture_needed)
+                notify(R.string.toast_capture_needed)
             }
             else -> {
                 enterForeground(withProjection = false)
@@ -136,7 +136,7 @@ class OverlayService :
         val projection = data?.let { manager.getMediaProjection(intent.getIntExtra(EXTRA_RESULT_CODE, 0), it) }
         if (projection == null) {
             pendingTranslate = false
-            return toast(R.string.toast_capture_needed)
+            return notify(R.string.toast_capture_needed)
         }
         capture.start(projection) {
             ServiceStateHolder.setCaptureReady(false)
@@ -168,14 +168,19 @@ class OverlayService :
         downloadJob = scope.launch {
             if (models.getStatus(source, target).ready) return@launch
             bubble?.setLoading(true)
-            try {
+            val downloaded = try {
                 models.download(source, target)
-                toast(R.string.toast_model_ready)
+                true
             } catch (e: ModelDownloadException) {
-                toast(R.string.toast_model_download_failed)
+                false
             } finally {
                 // A translation started meanwhile owns the spinner.
                 if (job?.isActive != true) bubble?.setLoading(false)
+            }
+            if (downloaded) {
+                notify(R.string.toast_model_ready, error = false)
+            } else {
+                notify(R.string.toast_model_download_failed)
             }
         }
     }
@@ -243,8 +248,9 @@ class OverlayService :
         bubble?.apply {
             show()
             setLoading(false)
+            setOverlayActive(false)
         }
-        toast(
+        notify(
             when (error) {
                 TranslateError.NEEDS_CAPTURE -> R.string.toast_capture_needed
                 TranslateError.SCREEN_PROTECTED -> R.string.toast_screen_protected
@@ -265,10 +271,13 @@ class OverlayService :
         }
     }
 
-    private fun toast(message: Int) {
-        // Quota and key problems need the user to act in Settings, so they stay up longer.
-        val long = message in LONG_TOASTS
-        Toast.makeText(this, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+    private fun notify(message: Int, error: Boolean = true) {
+        // Quota and key problems need the user to act, so they stay up longer.
+        val long = message in LONG_MESSAGES
+        val text = getString(message)
+        if (bubble?.showNotice(text, error = error, long = long) != true) {
+            Toast.makeText(this, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onDestroy() {
@@ -291,8 +300,9 @@ class OverlayService :
         private const val ACTION_PROJECTION_DENIED = "com.ambatrans.app.action.PROJECTION_DENIED"
         private const val EXTRA_RESULT_CODE = "result_code"
         private const val EXTRA_DATA = "data"
-        private val LONG_TOASTS = setOf(
+        private val LONG_MESSAGES = setOf(
             R.string.toast_quota_exceeded,
+            R.string.toast_api_key_missing,
             R.string.toast_api_key_rejected,
             R.string.toast_model_not_found,
         )

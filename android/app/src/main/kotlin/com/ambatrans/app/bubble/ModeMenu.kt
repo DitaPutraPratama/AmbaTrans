@@ -38,6 +38,7 @@ class ModeMenu(private val context: Context, private val windowManager: WindowMa
         val h = root.measuredHeight
         val gap = (GAP_DP * density).toInt()
         val onRight = edge == BubbleGeometry.EDGE_RIGHT
+        val (cx, cy) = BubbleGeometry.calloutPosition(bubble, edge, usable, w, h, gap)
         val params = WindowManager.LayoutParams(
             w,
             h,
@@ -49,12 +50,8 @@ class ModeMenu(private val context: Context, private val windowManager: WindowMa
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = if (onRight) bubble.left - w - gap else bubble.right + gap
-            y =
-                (bubble.top + bubble.height / 2 - h / 2).coerceIn(
-                    usable.top,
-                    (usable.bottom - h).coerceAtLeast(usable.top),
-                )
+            x = cx
+            y = cy
         }
         windowManager.addView(root, params)
         view = root

@@ -44,4 +44,21 @@ class BubbleGeometryTest {
         assertTrue(BubbleGeometry.isNear(cx + 60, cy + 80, cx, cy, 100))
         assertFalse(BubbleGeometry.isNear(cx + 80, cy + 80, cx, cy, 100))
     }
+
+    @Test
+    fun `callout width is capped on wide screens and shrinks to fit narrow ones`() {
+        val right = Bounds(850, 500, 1000, 650)
+        assertEquals(500, BubbleGeometry.calloutMaxWidth(right, "right", usable, gap = 20, margin = 30, capWidth = 500))
+        assertEquals(800, BubbleGeometry.calloutMaxWidth(right, "right", usable, gap = 20, margin = 30, capWidth = 900))
+        val left = Bounds(0, 500, 150, 650)
+        assertEquals(800, BubbleGeometry.calloutMaxWidth(left, "left", usable, gap = 20, margin = 30, capWidth = 900))
+    }
+
+    @Test
+    fun `callout opens on the inner side of the bubble and stays within usable bounds`() {
+        val right = Bounds(850, 120, 1000, 270)
+        assertEquals(530 to 100, BubbleGeometry.calloutPosition(right, "right", usable, 300, 250, gap = 20))
+        val lowLeft = Bounds(0, 1850, 150, 2000)
+        assertEquals(170 to 1750, BubbleGeometry.calloutPosition(lowLeft, "left", usable, 300, 250, gap = 20))
+    }
 }

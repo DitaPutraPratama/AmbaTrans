@@ -38,11 +38,11 @@ object HttpJsonPost : JsonPost {
             }
         }
 
-    /** 456 is DeepL's "quota exceeded"; 429 is the usual rate limit; 404 is an unknown model ID. */
+    /** 402 is insufficient balance (e.g. DeepSeek); 456 is DeepL quota exceeded; 429 is rate/quota limit. */
     fun errorFor(httpCode: Int): TranslateError = when (httpCode) {
         401, 403 -> TranslateError.API_KEY_REJECTED
         404 -> TranslateError.MODEL_NOT_FOUND
-        429, 456 -> TranslateError.QUOTA_EXCEEDED
+        402, 429, 456 -> TranslateError.QUOTA_EXCEEDED
         else -> TranslateError.FAILED
     }
 }

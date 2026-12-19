@@ -128,8 +128,10 @@ class CloudTranslatorTest {
 
     @Test
     fun `HTTP codes map to the errors the user can act on`() {
+        assertEquals(TranslateError.API_KEY_REJECTED, HttpJsonPost.errorFor(401))
         assertEquals(TranslateError.API_KEY_REJECTED, HttpJsonPost.errorFor(403))
         assertEquals(TranslateError.MODEL_NOT_FOUND, HttpJsonPost.errorFor(404))
+        assertEquals(TranslateError.QUOTA_EXCEEDED, HttpJsonPost.errorFor(402))
         assertEquals(TranslateError.QUOTA_EXCEEDED, HttpJsonPost.errorFor(456))
         assertEquals(TranslateError.QUOTA_EXCEEDED, HttpJsonPost.errorFor(429))
         assertEquals(TranslateError.FAILED, HttpJsonPost.errorFor(500))

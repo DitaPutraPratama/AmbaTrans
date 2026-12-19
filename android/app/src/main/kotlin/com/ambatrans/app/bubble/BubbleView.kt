@@ -29,6 +29,15 @@ class BubbleView(context: Context) : View(context) {
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.bubble_success)
     }
+    private val errorFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.bubble_error)
+    }
+    private val errorMark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * density
+        strokeCap = Paint.Cap.ROUND
+    }
     private val dotRing = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val spinner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -51,6 +60,13 @@ class BubbleView(context: Context) : View(context) {
 
     var overlayActive = false
         set(value) {
+            field = value
+            invalidate()
+        }
+
+    var hasError = false
+        set(value) {
+            if (field == value) return
             field = value
             invalidate()
         }
@@ -121,6 +137,14 @@ class BubbleView(context: Context) : View(context) {
             val dy = c - r * 0.7f
             canvas.drawCircle(dx, dy, dotR + density, dotRing)
             canvas.drawCircle(dx, dy, dotR, dot)
+        } else if (hasError) {
+            val badgeR = ERROR_BADGE_DP * density / 2
+            val dx = c + r * 0.7f
+            val dy = c - r * 0.7f
+            canvas.drawCircle(dx, dy, badgeR + density, dotRing)
+            canvas.drawCircle(dx, dy, badgeR, errorFill)
+            canvas.drawLine(dx, dy - badgeR * 0.42f, dx, dy + badgeR * 0.08f, errorMark)
+            canvas.drawCircle(dx, dy + badgeR * 0.44f, density, dotRing)
         }
     }
 
@@ -156,6 +180,7 @@ class BubbleView(context: Context) : View(context) {
         private const val SHADOW_DP = 8f
         private const val ICON_DP = 24f
         private const val DOT_DP = 12f
+        private const val ERROR_BADGE_DP = 16f
         private const val BADGE_DP = 18f
         private const val SWEEP_DEGREES = 270f
         private const val FULL_TURN = 360f
